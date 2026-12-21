@@ -1,8 +1,12 @@
 # FitBench PCB
 
-**A no-install preflight for fitting rectangular circuit boards into 3D-printed enclosures.** Built for the Kalki Builds portfolio.
+**Catch PCB fit problems before printing the enclosure.** FitBench checks whether a rectangular board clears the enclosure walls, the lid and the mounting pins. It works offline without an account, upload or installation.
 
-Open [`index.html`](index.html) directly in your browser. The starter example is editable; nothing is uploaded, stored, or fetched. No build step, package manager, CDN, or account.
+**[Download ZIP](https://github.com/kalkibuilds/fitbench-pcb/archive/refs/heads/main.zip) → extract it → open `index.html` in your browser.**
+
+![FitBench's demo goes from +0.120 mm of clearance to −0.030 mm of interference after moving the first mounting pin by 0.15 mm.](docs/fitbench-demo.svg)
+
+The illustration shows the built-in example. It takes one edit to reproduce the warning, and **Reset demo** restores the starting dimensions.
 
 ## What it checks
 

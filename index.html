@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>FitBench PCB · Kalki Builds</title>
+<style>
+:root{font:16px/1.55 system-ui,sans-serif;color:#edf8f6;background:#081511;color-scheme:dark;--muted:#a8c5bb;--mint:#86f3c2;--line:#31574b}
+*{box-sizing:border-box}body{margin:0}main{width:min(1100px,100% - 2rem);margin:2.5rem auto}h1{font-size:clamp(2.5rem,8vw,5rem);line-height:1;margin:.3em 0;letter-spacing:-.055em}h2{margin:.35em 0}.brand{color:var(--mint);text-transform:uppercase;letter-spacing:.16em;font-size:.82rem;font-weight:800}.intro{max-width:64ch;color:var(--muted)}.stack{display:grid;gap:1rem;margin-block:1.5rem}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem}fieldset,.panel{border:1px solid var(--line);border-radius:1rem;padding:1rem;margin:0;min-width:0;background:#11241e}legend{padding:0 .45rem;font-weight:760;color:var(--mint)}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}label{display:grid;gap:.2rem;font-size:.875rem}input,button{font:inherit;border-radius:.45rem;border:1px solid #558073;padding:.5rem;background:#081511;color:inherit}input{width:100%;min-width:0}input:focus-visible,button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}input[aria-invalid=true]{border-color:#ffab9b}button{cursor:pointer;background:#1b4436;padding:.55rem .8rem}button:hover{background:#225743}button:disabled{cursor:not-allowed;opacity:.63}.actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}.row{border-top:1px solid var(--line);padding:.8rem 0}.rowcap{display:flex;justify-content:space-between;align-items:center;gap:.4rem;margin-bottom:.4rem}.holefields{grid-template-columns:repeat(6,minmax(0,1fr))}.muted,small{color:var(--muted)}.tile{background:#081511;border-radius:.65rem;padding:.8rem}.tile span,.tile strong{display:block}.tile strong{font-size:1.18rem}.pass{color:var(--mint)}.fail,.warning{color:#ffab9b}.margin{color:#ffdf9b}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:420px}th,td{text-align:left;border-bottom:1px solid var(--line);padding:.45rem}svg{display:block;width:100%;max-height:330px;background:#0a1a15;border-radius:.75rem}.err{min-height:1.55em;margin:0}summary{cursor:pointer}.result[hidden]{display:none}
+@media(max-width:700px){.pair{grid-template-columns:1fr}.cards,.holefields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{body,fieldset,.panel,.tile,svg,input{background:#fff!important;color:#111!important}main{width:100%;margin:0}.actions,.remove{display:none}.muted,small,.brand,legend,.pass,.margin,.fail{color:#111}fieldset,.panel{break-inside:avoid}}
+</style>
+<main>
+<header>
+<div class="brand">Kalki Builds / Maker utilities</div>
+<h1>FitBench PCB</h1>
+<p class="intro">Check a rectangular PCB against a 3D-printed enclosure before you commit to a print. See edge and lid gaps, plus the mounting hole most likely to bind. Everything runs offline. All dimensions are in millimetres.</p>
+</header>
+<form id="fit" class="stack" novalidate>
+<div class="pair">
+<fieldset><legend>01 / PCB envelope</legend><div class="fields" id="boardFields"></div></fieldset>
+<fieldset><legend>02 / Enclosure interior</legend><div class="fields" id="caseFields"></div></fieldset>
+</div>
+<fieldset>
+<legend>03 / Mounting holes</legend>
+<p class="muted">Use the same physical origin for PCB hole centres and screw or pin centres. Preview axes start at the PCB’s top-left. The diagram is a schematic, not a hole template.</p>
+<div id="holes"></div>
+<div class="actions"><button type="button" id="add">+ Add mounting hole</button><button type="button" id="reset">Reset demo</button></div>
+</fieldset>
+<p id="error" class="err warning" role="status"></p>
+</form>
+<section id="result" class="panel result" aria-labelledby="resultHeading">
+<h2 id="resultHeading">Fit report</h2>
+<p id="verdict" role="status"></p>
+<div id="cards" class="cards"></div>
+<div class="pair stack">
+<div><svg id="drawing" viewBox="0 0 480 290" role="img" aria-label="Top view showing the enclosure, PCB and mounting centres"></svg><small>Mint outline: PCB. Dashed outline: enclosure. Coral dots: pin/screw centres. Markers are enlarged for readability.</small></div>
+<div><h3>Mounting margins</h3><div class="scroll"><table><thead><tr><th scope="col">Hole</th><th scope="col">Offset</th><th scope="col">Radial gap</th><th scope="col">Remaining</th></tr></thead><tbody id="report"></tbody></table></div></div>
+</div>
+<div class="actions"><button type="button" id="csv">Download report CSV</button><button type="button" id="print">Print / save PDF</button></div>
+</section>
+<details class="panel stack">
+<summary>Method and limitations</summary>
+<ul>
+<li>Edge gap is calculated separately for left, right, front and back with the supplied offset; the lowest is reported. PCB envelope extra growth and case shrink are full-dimension quantities shared equally between opposite edges.</li>
+<li>Lid gap = smallest internal height − (largest standoff + board thickness + maximum component height above the PCB).</li>
+<li>Mounting margin = (smallest hole diameter − largest screw/pin diameter) / 2 − centre offset − extra relative positioning error. Enter effective measured/limit values, not a recommended thread-drill size.</li>
+<li>Positive margins at least as large as the reserve meet the entered target. Zero is contact, not a guaranteed fit. Tolerance checks use your stated bounds and assume rigid, axis-aligned rectangles and fixed centres; they are not a CAD collision check.</li>
+<li>Check corner fillets, screw heads, connectors, cables, solder underside and local warpage separately. Try a calibration coupon and measure the result before relying on a printed enclosure.</li>
+</ul>
+</details>
+<noscript>This calculator needs JavaScript; no network access is required.</noscript>
+<footer class="muted" style="margin-top:2rem;padding:1rem 0;border-top:1px solid currentColor"><small>Copyright &copy; 2026 Kalki Builds. All rights reserved.</small></footer>
+</main>
+<script>
+'use strict';
+const BOARD = [
+ ['bw','Board width',60],['bd','Board depth',40],['growth','Max full-width/depth PCB growth',.1],
+ ['thick','Max PCB thickness',1.7],['top','Max component height above PCB',10],
+ ['standoff','Max standoff height',5]
+];
+const CASE = [
+ ['cw','Nominal internal width',62],['cd','Nominal internal depth',42],['shrink','Max full-width/depth interior shrink',.3],
+ ['zh','Min usable interior height',21],['x','Board offset right of centre',.1],['y','Board offset back of centre',0],
+ ['reserve','Target minimum gap',.1],['pos','Extra relative mounting error',.03]
+];
+const HOLE = [['hx','PCB X'],['hy','PCB Y'],['hd','Min hole diameter'],['px','Pin X'],['py','Pin Y'],['pd','Max pin diameter']];
+const DEMO=[[4,4,3.4,4.05,4,3],[56,4,3.4,56.04,4,3],[56,36,3.4,56,36.05,3],[4,36,3.4,4,36.05,3]];
+const EPS = 1e-9;
+function calculate(v, holes) {
+  const gapX = (v.cw - v.shrink - v.bw - v.growth) / 2;
+  const gapY = (v.cd - v.shrink - v.bd - v.growth) / 2;
+  const edges = {left:gapX+v.x,right:gapX-v.x,front:gapY+v.y,back:gapY-v.y};
+  const side = Object.entries(edges).reduce((a,b)=>a[1]<=b[1]?a:b);
+  const lid = v.zh-v.standoff-v.thick-v.top;
+  const mounts = holes.map(h=>{
+    const offset=Math.hypot(h.px-h.hx,h.py-h.hy);
+    const radial=(h.hd-h.pd)/2;
+    return {...h,offset,radial,margin:radial-offset-v.pos};
+  });
+  return {edges,side,lid,mounts,minimum:Math.min(side[1],lid,...mounts.map(x=>x.margin))};
+}
+function state(value,reserve) {
+  if (value <= EPS) return 'fail';
+  return value + EPS < reserve ? 'margin' : 'pass';
+}
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.abs(n)<.0005?'0.000':n.toFixed(3);
+function input(label,key,value) {
+  const title=document.createElement('label'); title.append(label);
+  const el=document.createElement('input');
+  el.type='number'; el.step='any'; el.inputMode='decimal'; el.required=true;
+  el.dataset.key=key; el.value=value; title.append(el); return title;
+}
+function fieldset(parent,spec) { $(parent).replaceChildren(...spec.map(([key,label,v])=>input(label,key,v))); }
+function holeRow(values=[4,4,3.4,4,4,3]) {
+  const row=document.createElement('div');row.className='row';
+  const cap=document.createElement('div');cap.className='rowcap';
+  const t=document.createElement('strong');cap.append(t);
+  const del=document.createElement('button');del.type='button';del.className='remove';del.textContent='Remove';
+  del.addEventListener('click',()=>{row.remove();renumber();render(); $('add').focus()});
+  cap.append(del);row.append(cap);
+  const fields=document.createElement('div');fields.className='fields holefields';
+  fields.append(...HOLE.map(([key, label],i)=>input(label,key,values[i])));
+  row.append(fields);$('holes').append(row);
+}
+function renumber() {
+  const rows=[...$('holes').children];
+  rows.forEach((row,i)=>{
+    row.querySelector('strong').textContent='Hole '+(i+1);
+    row.querySelector('button').setAttribute('aria-label','Remove hole '+(i+1));
+    row.querySelectorAll('label').forEach(label=>label.querySelector('input').setAttribute('aria-label','Hole '+(i+1)+' '+label.firstChild.textContent));
+  });
+  $('add').disabled=rows.length>=16;
+}
+function read(parent) {
+  const vals={};for(const el of parent.querySelectorAll('input'))vals[el.dataset.key]=el.valueAsNumber;
+  return vals;
+}
+function valid(el,v) {
+  const val=el.valueAsNumber,key=el.dataset.key;
+  if(!Number.isFinite(val)||Math.abs(val)>10000)return false;
+  if(['bw','bd','cw','cd','hd','pd','thick','zh'].includes(key))return val>=.001;
+  if(['growth','shrink','top','standoff','reserve','pos'].includes(key))return val>=0;
+  if(key==='hx')return val>=0&&val<=v.bw;
+  if(key==='hy')return val>=0&&val<=v.bd;
+  return true;
+}
+function draw(v,r) {
+  const svg=$('drawing');svg.replaceChildren();
+  const g=v.growth/2;
+  const left=-r.edges.left-g,right=v.bw+r.edges.right+g;
+  const front=-r.edges.front-g,back=v.bd+r.edges.back+g;
+  const minX=Math.min(left,-g),maxX=Math.max(right,v.bw+g);
+  const minY=Math.min(front,-g),maxY=Math.max(back,v.bd+g);
+  const scale=Math.min(415/(maxX-minX),220/(maxY-minY));
+  const x=n=>32+(n-minX)*scale,y=n=>32+(n-minY)*scale;
+  function shape(name, attrs){const el=document.createElementNS('http://www.w3.org/2000/svg',name);for(const [k,a] of Object.entries(attrs))el.setAttribute(k,a);svg.append(el)}
+  shape('rect',{x:x(left),y:y(front),width:(v.cw-v.shrink)*scale,height:(v.cd-v.shrink)*scale,fill:'none',stroke:'#bdd2cd','stroke-dasharray':'6 4','stroke-width':2});
+  shape('rect',{x:x(-g),y:y(-g),width:(v.bw+v.growth)*scale,height:(v.bd+v.growth)*scale,fill:'#1c4335','fill-opacity':.45,stroke:'#86f3c2','stroke-width':2});
+  r.mounts.forEach(m=>{
+    shape('circle',{cx:x(m.hx),cy:y(m.hy),r:Math.max(4,m.hd*scale/2),fill:'none',stroke:'#86f3c2','stroke-width':2});
+    shape('circle',{cx:x(m.px),cy:y(m.py),r:3,fill:'#ffab9b'});
+  });
+}
+let last=null;
+function render(){
+  const v={...read($('boardFields')),...read($('caseFields'))};
+  let error='';
+  for(const el of $('fit').querySelectorAll('input')){
+    const ok=valid(el,v);
+    el.setAttribute('aria-invalid',String(!ok));
+    if(!ok&&!error)error='Check '+(el.getAttribute('aria-label')||el.parentElement.firstChild.textContent)+'. Use an allowed number; PCB hole centres must be inside the board.';
+  }
+  if(!error&&v.shrink>=Math.min(v.cw,v.cd))error='Interior shrink must leave a positive internal width and depth.';
+  const rows=[...$('holes').children].map(read);
+  $('error').textContent=error;
+  $('result').hidden=Boolean(error);
+  if(error){last=null;return}
+  const r=calculate(v,rows);last={v,r};
+  const status=state(r.minimum,v.reserve);
+  $('verdict').className=status;
+  $('verdict').textContent=(status==='fail'?'Contact or interference':status==='margin'?'Clear, below target reserve':'Meets entered target')+' · smallest margin '+fmt(r.minimum)+' mm'+(rows.length?'':'; no mounting holes entered');
+  const minMount=r.mounts.length?Math.min(...r.mounts.map(m=>m.margin)):null;
+  $('cards').replaceChildren(...[['Tightest edge · '+r.side[0],r.side[1]],['Lid',r.lid],['Tightest mount',minMount],['Target reserve',v.reserve]].map(([label,val],i)=>{
+    const box=document.createElement('div');box.className='tile';const cap=document.createElement('span'); cap.textContent=label;
+    const output=document.createElement('strong');output.textContent=val===null?'Not checked':fmt(val)+' mm';if(i<3&&val!==null)output.className=state(val,v.reserve);
+    box.append(cap,output);return box;
+  }));
+  $('report').replaceChildren(...r.mounts.map((m,i)=>{
+    const tr=document.createElement('tr');
+    ['#'+(i+1),fmt(m.offset),fmt(m.radial),fmt(m.margin)].forEach((s,j)=>{const td=document.createElement('td');td.textContent=s;if(j===3)td.className=state(m.margin,v.reserve);tr.append(td)});
+    return tr;
+  }));
+  if(!r.mounts.length){
+    const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.textContent='No mounting checks included.';tr.append(td);$('report').append(tr);
+  }
+  draw(v,r);
+}
+function reset(){
+  fieldset('boardFields',BOARD);fieldset('caseFields',CASE);
+  $('holes').replaceChildren();DEMO.forEach(holeRow);renumber();render();
+}
+$('fit').addEventListener('submit',ev=>ev.preventDefault());
+$('fit').addEventListener('input',render);
+$('add').addEventListener('click',()=>{
+  if($('holes').children.length>=16)return;
+  const v=read($('boardFields'));
+  const hx=Number.isFinite(v.bw)&&v.bw>0?Math.min(4,v.bw/2):0;
+  const hy=Number.isFinite(v.bd)&&v.bd>0?Math.min(4,v.bd/2):0;
+  holeRow([hx,hy,3.4,hx,hy,3]);renumber();render();$('holes').lastElementChild.querySelector('input').focus();
+});
+$('reset').addEventListener('click',reset);
+$('print').addEventListener('click',()=>window.print());
+$('csv').addEventListener('click',()=>{
+  if(!last)return;
+  const {v,r}=last;
+  const rows=[['check','margin_mm','centre_offset_mm','radial_gap_mm','state'],...Object.entries(r.edges).map(([k,g])=>[k,fmt(g),'','',state(g,v.reserve)]),['lid',fmt(r.lid),'','',state(r.lid,v.reserve)],...r.mounts.map((m,i)=>['hole_'+(i+1),fmt(m.margin),fmt(m.offset),fmt(m.radial),state(m.margin,v.reserve)]),['target_reserve',fmt(v.reserve)]];
+  const url=URL.createObjectURL(new Blob([rows.map(line=>line.join(',')).join('\r\n')+'\r\n'],{type:'text/csv'}));
+  const a=document.createElement('a');a.download='fitbench-report.csv';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+reset();
+</script>
+</html>

@@ -40,3 +40,17 @@ Run `node --test test/fit.test.js` from the repository directory. No package ins
 ## Copyright
 
 Copyright © 2026 Kalki Builds. All rights reserved. No separate open-source license is granted. GitHub’s Terms of Service and applicable law still apply.
+
+## Before printing: measurement worksheet — 2026-12-22
+
+Record the dimensions and tolerances for the specific PCB and enclosure revision being checked. This is a practical checklist, not a completed physical fit test. Use millimetres throughout.
+
+1. Measure PCB width, depth and thickness; record the tallest component on the lid-facing side. Check connector overhang and board-corner shape separately.
+2. Measure the usable enclosure interior at the tightest cross-section, its height to the inner lid, and standoff height. Use a conservative allowance for print variation; check screw heads, cable routes and underside clearance independently.
+3. Record board-centre offset relative to the case centre. For mounting checks, measure each hole and corresponding pin centre using the same PCB-local origin.
+4. Enter nominal board/case dimensions and maximum total growth or shrink per axis. Alternatively, use already conservative dimension bounds and zero additional allowance for that same uncertainty. Do not count the same tolerance twice. Use minimum hole diameter and maximum pin diameter, with additional positioning allowance only for remaining uncertainty.
+5. Save the report CSV with the CAD revision, measurement date and print conditions. Dry-fit the actual board and enclosure before final use; do not treat calculated positive margins as physical proof.
+
+| Revision | Measurement / drawing source | Measured dimensions and tolerances (mm) | Physical dry-fit |
+| --- | --- | --- | --- |
+| | | | Pending |
